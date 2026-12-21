@@ -1,7 +1,7 @@
 // Floor plan: labels open a pop-up with a zoomable, label-free close-up of the plan and a gallery of that area's renders.
 // A full-screen viewer shows the whole plan at high resolution. Pinch, ctrl/cmd + scroll, double-click or the +/- buttons zoom; drag or scroll to move.
 (function () {
-  const HI = 'img/plan_hi.jpg', IW = 3544, IH = 3018;
+  const HI = 'img/plan_hi.jpg', IW = 5316, IH = 4527;
   const plan = document.querySelector('.plan');
   const data = JSON.parse(document.getElementById('plandata').textContent);
 
@@ -11,7 +11,7 @@
     box.innerHTML = '<img alt="" draggable="false"><div class="zbar"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Show the whole plan">Fit</button></div>';
     const img = box.querySelector('img');
     img.src = HI;
-    let s = 1, tx = 0, ty = 0;
+    let s = 1, tx = 0, ty = 0, fp = null; // fp: the spot to keep centred until the visitor moves the plan
     const W = () => box.clientWidth, H = () => box.clientHeight;
     const fitS = () => Math.min(W() / IW, H() / IH);
     const minS = () => fitS() * 0.9, maxS = () => 2.2;
@@ -22,10 +22,10 @@
       ty = h <= H() ? (H() - h) / 2 : Math.min(0, Math.max(H() - h, ty));
     };
     const draw = () => { clamp(); img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')'; };
-    const zoomAt = (k, cx, cy) => { const ns = Math.max(minS(), Math.min(maxS(), s * k)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; draw(); };
+    const zoomAt = (k, cx, cy) => { fp = null; const ns = Math.max(minS(), Math.min(maxS(), s * k)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; draw(); };
     const api = {
-      fit() { s = fitS(); draw(); },
-      focus(xp, yp, k) { s = Math.max(W() / IW, H() / IH) * (k || 1); tx = W() / 2 - xp / 100 * IW * s; ty = H() / 2 - yp / 100 * IH * s; draw(); },
+      fit() { fp = null; s = fitS(); draw(); },
+      focus(xp, yp, k) { fp = [xp, yp, k]; s = Math.max(W() / IW, H() / IH) * (k || 1); tx = W() / 2 - xp / 100 * IW * s; ty = H() / 2 - yp / 100 * IH * s; draw(); },
       redraw: draw
     };
     box.querySelector('[data-z=in]').addEventListener('click', () => zoomAt(1.5, W() / 2, H() / 2));
@@ -36,7 +36,7 @@
       e.preventDefault();
       const [x, y] = local(e);
       if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.01)), x, y);   // trackpad pinch arrives as ctrl + wheel
-      else { tx -= e.deltaX; ty -= e.deltaY; draw(); }
+      else { fp = null; tx -= e.deltaX; ty -= e.deltaY; draw(); }
     }, { passive: false });
     box.addEventListener('dblclick', e => { if (e.target.closest('.zbar')) return; const [x, y] = local(e); zoomAt(e.shiftKey ? 0.5 : 2, x, y); });
     // Safari trackpad pinch
@@ -46,7 +46,7 @@
     // touch pinch and mouse / finger drag
     const pts = new Map(); let last = null;
     const mid = () => { const a = [...pts.values()]; return a.length > 1 ? [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2, Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1])] : [a[0][0], a[0][1], 0]; };
-    box.addEventListener('pointerdown', e => { if (e.target.closest('.zbar')) return; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); last = mid(); box.classList.add('drag'); });
+    box.addEventListener('pointerdown', e => { if (e.target.closest('.zbar')) return; fp = null; box.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); last = mid(); box.classList.add('drag'); });
     box.addEventListener('pointermove', e => {
       if (!pts.has(e.pointerId)) return;
       pts.set(e.pointerId, local(e));
@@ -56,6 +56,8 @@
     });
     const up = e => { pts.delete(e.pointerId); last = pts.size ? mid() : null; if (!pts.size) box.classList.remove('drag'); };
     box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    // the pop-up settles its size after the photos load: keep the chosen room centred while it does
+    new ResizeObserver(() => { if (fp) api.focus(fp[0], fp[1], fp[2]); else draw(); }).observe(box);
     addEventListener('resize', draw);
     return api;
   }

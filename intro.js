@@ -137,7 +137,7 @@
       if (m === 'strip') {
         // panorama: a row of photos sliding past, edge to edge
         const st = s.querySelector('.strip'), n = st.children.length, pw = +s.dataset.pw || 70;
-        const e = seg(t, a, b); // constant speed, like a camera pan
+        const u = seg(t, a, b), e = 0.3 * u + 0.7 * Math.pow(u, 2.4); // pan that keeps speeding up
         const x0 = +(s.dataset.x0 || 0), x1 = s.dataset.x1 != null ? +s.dataset.x1 : n * pw - 100;
         st.style.transform = `translateX(${-lerp(x0, x1, e) / (n * pw) * 100}%)`;
         return;
@@ -160,6 +160,8 @@
       if (cur) ttl.classList.add('in');
       sub.classList.toggle('in', !!cur);
     }
+    const end = beats[beats.length - 1][0], v = film.querySelector('[data-visit]');
+    if (v) { const on = t >= end + 0.6; v.classList.toggle('on', on); v.tabIndex = on ? 0 : -1; }
     let ch = 0; chapters.forEach((c, i) => { if (t >= +c.dataset.at) ch = i; });
     chapters.forEach((c, i) => c.setAttribute('aria-current', i === ch ? 'step' : 'false'));
   }

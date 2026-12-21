@@ -125,7 +125,7 @@ button.pin{cursor:pointer;font-family:inherit}
 .plan>img{cursor:zoom-in}
 .zm{position:relative;overflow:hidden;background:#fff;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .zm.drag{cursor:grabbing}
-.zm>img{position:absolute;left:0;top:0;max-width:none;width:3544px;height:3018px;transform-origin:0 0;pointer-events:none}
+.zm>img{position:absolute;left:0;top:0;max-width:none;width:5316px;height:4527px;transform-origin:0 0;pointer-events:none}
 .zbar{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;z-index:2}
 .zbar button{min-width:44px;height:44px;padding:0 12px;border:1px solid var(--ink);background:rgba(244,239,231,.95);color:var(--ink);font:500 18px 'Instrument Sans',sans-serif;cursor:pointer}
 .zbar button[data-z=fit]{font-size:12px;letter-spacing:.14em;text-transform:uppercase}
@@ -140,3 +140,8 @@ button.pin{cursor:pointer;font-family:inherit}
 .film .pano figure{position:relative;margin:0;flex:1 1 0;min-width:0;height:100%;overflow:hidden}
 .film .pano figure img{width:100%;height:100%;object-fit:cover;display:block}
 .film .pano figure .cr{top:auto;bottom:150px}
+.film .visit{display:inline-flex;align-items:center;gap:10px;margin-top:26px;padding:15px 24px;border:1px solid var(--cream);color:var(--cream);text-decoration:none;font:500 13px 'Instrument Sans',sans-serif;letter-spacing:.18em;text-transform:uppercase;background:rgba(20,18,15,.25);opacity:0;pointer-events:none;transition:opacity .8s}
+.film .visit.on{opacity:1;pointer-events:auto;animation:visitblink 1.8s ease-in-out .8s infinite}
+.film .visit:hover,.film .visit:focus-visible{background:var(--cream);color:var(--ink);animation:none}
+@keyframes visitblink{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.film .visit.on{animation:none}}
