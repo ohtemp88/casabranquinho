@@ -137,7 +137,7 @@
       if (m === 'strip') {
         // panorama: a row of photos sliding past, edge to edge
         const st = s.querySelector('.strip'), n = st.children.length, pw = +s.dataset.pw || 70;
-        const u = seg(t, a, b), e = 0.3 * u + 0.7 * Math.pow(u, 2.4); // pan that keeps speeding up
+        const e = seg(t, a, b); // steady pan, like a camera sweeping past
         const x0 = +(s.dataset.x0 || 0), x1 = s.dataset.x1 != null ? +s.dataset.x1 : n * pw - 100;
         st.style.transform = `translateX(${-lerp(x0, x1, e) / (n * pw) * 100}%)`;
         return;
