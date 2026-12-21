@@ -1,7 +1,7 @@
 // Floor plan: labels open a pop-up with a zoomable, label-free close-up of the plan and a gallery of that area's renders.
 // A full-screen viewer shows the whole plan at high resolution. Pinch, ctrl/cmd + scroll, double-click or the +/- buttons zoom; drag or scroll to move.
 (function () {
-  const HI = 'img/plan_hi.jpg', IW = 5316, IH = 4527;
+  const HI = 'img/plan.svg', IW = 5316, IH = 4527; // vector drawing: stays sharp at any zoom
   const plan = document.querySelector('.plan');
   const data = JSON.parse(document.getElementById('plandata').textContent);
 
@@ -14,14 +14,23 @@
     let s = 1, tx = 0, ty = 0, fp = null; // fp: the spot to keep centred until the visitor moves the plan
     const W = () => box.clientWidth, H = () => box.clientHeight;
     const fitS = () => Math.min(W() / IW, H() / IH);
-    const minS = () => fitS() * 0.9, maxS = () => 2.2;
+    const minS = () => fitS() * 0.9, maxS = () => 3;
     const clamp = () => {
       s = Math.max(minS(), Math.min(maxS(), s));
       const w = IW * s, h = IH * s;
       tx = w <= W() ? (W() - w) / 2 : Math.min(0, Math.max(W() - w, tx));
       ty = h <= H() ? (H() - h) / 2 : Math.min(0, Math.max(H() - h, ty));
     };
-    const draw = () => { clamp(); img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')'; };
+    // The plan is laid out at its real on-screen size (so the browser redraws the vector crisply);
+    // while a pinch is under way a quick CSS scale is used, then the size is committed a moment later.
+    let s0 = 0, tm = 0;
+    const commit = () => { s0 = s; img.style.width = IW * s + 'px'; img.style.height = IH * s + 'px'; img.style.transform = 'translate(' + tx + 'px,' + ty + 'px)'; };
+    const draw = () => {
+      clamp();
+      if (!s0) return commit();
+      img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + (s / s0) + ')';
+      clearTimeout(tm); tm = setTimeout(commit, s === s0 ? 0 : 180);
+    };
     const zoomAt = (k, cx, cy) => { fp = null; const ns = Math.max(minS(), Math.min(maxS(), s * k)); tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; draw(); };
     const api = {
       fit() { fp = null; s = fitS(); draw(); },

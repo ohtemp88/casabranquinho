@@ -102,7 +102,7 @@ table.dk td{border-color:rgba(244,239,231,.4)}
 .film .ctl .skip{margin-left:auto;color:var(--cream);text-decoration:none;font:500 12px 'Instrument Sans',sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:12px 0}
 .film .prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(244,239,231,.15)}
 .film .prog i{display:block;height:100%;width:0;background:var(--sand)}
-@media (max-width:720px){.film .ctl [data-at]{display:none}.film .txt{bottom:90px}}
+@media (max-width:720px){.film .ctl [data-at]{display:none}.film .txt{bottom:120px}.film .visit{margin-top:18px}}
 /* floor plan pop-up */
 button.pin{cursor:pointer;font-family:inherit}
 .plan.nopins .pin{display:none}
@@ -125,7 +125,7 @@ button.pin{cursor:pointer;font-family:inherit}
 .plan>img{cursor:zoom-in}
 .zm{position:relative;overflow:hidden;background:#fff;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .zm.drag{cursor:grabbing}
-.zm>img{position:absolute;left:0;top:0;max-width:none;width:5316px;height:4527px;transform-origin:0 0;pointer-events:none}
+.zm>img{position:absolute;left:0;top:0;max-width:none;width:5316px;height:4527px;background:#fff;transform-origin:0 0;pointer-events:none}
 .zbar{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;z-index:2}
 .zbar button{min-width:44px;height:44px;padding:0 12px;border:1px solid var(--ink);background:rgba(244,239,231,.95);color:var(--ink);font:500 18px 'Instrument Sans',sans-serif;cursor:pointer}
 .zbar button[data-z=fit]{font-size:12px;letter-spacing:.14em;text-transform:uppercase}
