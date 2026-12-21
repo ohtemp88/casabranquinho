@@ -1,4 +1,4 @@
-// Intro film: globe -> Portugal -> Setúbal peninsula -> the plot -> the area -> the house -> inside.
+// Intro film (~26 s): globe -> Portugal -> Azeitão -> panorama of the area -> accelerating dive onto the plot -> drone aerials -> arrival.
 (function () {
   const film = document.getElementById('film');
   if (!film || !window.d3) return;
@@ -17,7 +17,9 @@
 
   // ---- timeline built from the scenes in the page ----
   // each .scene has data-in (start, s), data-len (s), data-move (kenburns|orbit|dive|arrive)
-  const MAP_END = 12.2;
+  const MAP_END = 17.0;
+  // map visible 0-5.6 (fading out from 5.2) and again 13.8-17.0 for the dive (fading out from 16.6)
+  const mapAlpha = t => t < 5.2 ? 1 : t < 13.8 ? 1 - seg(t, 5.2, 5.6) : t < 16.6 ? seg(t, 13.8, 14.2) : 1 - seg(t, 16.6, 17.0);
   let T = MAP_END;
   scenes.forEach(s => { s._in = +s.dataset.in; s._len = +s.dataset.len; T = Math.max(T, s._in + s._len); });
   T += 0.4;
@@ -57,13 +59,17 @@
     [-9.33, 38.55, 'Atlantic Ocean', 45, 900, 'sea'],
     [-9.02, 38.68, 'Tagus', 60, 900, 'sea'],
   ];
+  const AZ = [-8.95, 38.5];
   const view = t => {
     // returns {lon, lat, k} where k = scale / H
     const R0 = 0.4 * Math.min(W, H) / H;
-    if (t < 3) { const e = ease(seg(t, 0, 3)); return { lon: lerp(-75, -8.2, e), lat: lerp(18, 39.6, e), k: R0 }; }
-    if (t < 6.5) { const e = ease(seg(t, 3, 6.5)); return { lon: -8.2, lat: 39.6, k: lerpLog(R0, 9, e) }; }
-    if (t < 10) { const e = ease(seg(t, 6.5, 10)); return { lon: lerp(-8.2, PLOT[0], e), lat: lerp(39.6, PLOT[1], e), k: lerpLog(9, 110, e) }; }
-    const e = ease(seg(t, 10, MAP_END)); return { lon: PLOT[0], lat: PLOT[1], k: lerpLog(110, 900, e) };
+    if (t < 1.2) { const e = ease(seg(t, 0, 1.2)); return { lon: lerp(-60, -8.2, e), lat: lerp(25, 39.6, e), k: R0 }; }
+    if (t < 2.8) { const e = ease(seg(t, 1.2, 2.8)); return { lon: -8.2, lat: 39.6, k: lerpLog(R0, 9, e) }; }
+    if (t < 4.6) { const e = ease(seg(t, 2.8, 4.6)); return { lon: lerp(-8.2, AZ[0], e), lat: lerp(39.6, AZ[1], e), k: lerpLog(9, 55, e) }; }
+    if (t < 14.0) return { lon: AZ[0], lat: AZ[1], k: 55 };
+    // accelerating dive: from satellite height straight down onto the plot
+    const u = seg(t, 14.0, 17.0), e = 1 - Math.pow(1 - u, 2), z = Math.pow(u, 1.6);
+    return { lon: lerp(AZ[0], PLOT[0], e), lat: lerp(AZ[1], PLOT[1], e), k: lerpLog(55, 6000, z) };
   };
   function drawMap(t) {
     const v = view(t);
@@ -119,7 +125,7 @@
   function drawScenes(t) {
     scenes.forEach(s => {
       const a = s._in, b = s._in + s._len;
-      const fade = +s.dataset.fade || 0.9;
+      const fade = +s.dataset.fade || 0.4;
       let op = 0;
       if (t >= a - fade && t <= b + fade) op = Math.min(seg(t, a - fade, a), 1 - seg(t, b, b + fade));
       if (s.dataset.last && t > b) op = 1;
@@ -127,14 +133,20 @@
       s.style.visibility = op > 0.001 ? 'visible' : 'hidden';
       if (op <= 0.001) return;
       const k = seg(t, a - fade, b + fade);
+      const m = s.dataset.move || 'zoom';
+      if (m === 'strip') {
+        // panorama: a row of photos sliding past, edge to edge
+        const st = s.querySelector('.strip'), n = st.children.length, pw = +s.dataset.pw || 70;
+        const e = seg(t, a, b); // constant speed, like a camera pan
+        const x0 = +(s.dataset.x0 || 0), x1 = s.dataset.x1 != null ? +s.dataset.x1 : n * pw - 100;
+        st.style.transform = `translateX(${-lerp(x0, x1, e) / (n * pw) * 100}%)`;
+        return;
+      }
       const img = s.querySelector('img');
-      const m = s.dataset.move || 'kenburns';
-      let tf = '';
-      if (m === 'arrive') tf = `scale(${lerp(1.35, 1.02, ease(k))})`;
-      else if (m === 'orbit') tf = `perspective(1400px) rotateX(${lerp(10, 2, k)}deg) rotateZ(${lerp(-2.5, 2.5, k)}deg) scale(${lerp(1.22, 1.12, k)})`;
-      else if (m === 'dive') { const ox = s.dataset.ox || '50%', oy = s.dataset.oy || '50%'; img.style.transformOrigin = ox + ' ' + oy; tf = `scale(${lerp(1, 2.6, Math.pow(k, 1.6))})`; }
-      else tf = `scale(${lerp(1.04, 1.16, k)}) translate(${lerp(-1.5, 1.5, k)}%, ${lerp(1, -1, k)}%)`;
-      img.style.transform = tf;
+      const s0 = +(s.dataset.s0 || 1), s1 = +(s.dataset.s1 || 1.2);
+      let kk = k;
+      if (s.dataset.last) kk = seg(t, a - fade, b);
+      img.style.transform = `scale(${lerp(s0, s1, kk)})`;
     });
   }
   function drawText(t) {
@@ -153,8 +165,9 @@
   }
   let now = 0, playing = !reduce, last = null;
   function draw(t) {
-    if (t < MAP_END + 1.2) drawMap(Math.min(t, MAP_END));
-    cv.style.opacity = t < MAP_END ? 1 : Math.max(0, 1 - (t - MAP_END) / 1.2);
+    const ma = mapAlpha(t);
+    if (ma > 0) drawMap(t);
+    cv.style.opacity = ma;
     drawScenes(t); drawText(t);
     bar.style.width = (100 * t / T) + '%';
   }
